@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VIVI CAP ROI Calculator - Payor Cost-Benefit Analysis</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border-radius: 10px;
+        }
+        
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 30px;
+            margin-bottom: 30px;
+        }
+        
+        .controls {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            border-left: 5px solid #007bff;
+        }
+        
+        .control-group {
+            margin-bottom: 20px;
+        }
+        
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .control-group select,
+        .control-group input[type="number"] {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e9ecef;
+            border-radius: 5px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        .control-group select:focus,
+        .control-group input:focus {
+            outline: none;
+            border-color: #007bff;
+        }
+        
+        .range-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .range-container input[type="range"] {
+            flex: 1;
+        }
+        
+        .range-value {
+            background: #007bff;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-weight: bold;
+            min-width: 60px;
+            text-align: center;
+        }
+        
+        .results {
+            background: white;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        
+        .roi-summary {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            padding: 25px;
+            text-align: center;
+        }
+        
+        .roi-title {
+            font-size: 1.8em;
+            margin-bottom: 15px;
+        }
+        
+        .roi-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        
+        .metric {
+            text-align: center;
+        }
+        
+        .metric-value {
+            font-size: 2em;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .metric-label {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        
+        .detailed-results {
+            padding: 25px;
+        }
+        
+        .result-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .result-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 4px solid #007bff;
+        }
+        
+        .result-card h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+        }
+        
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            padding: 8px 0;
+            border-bottom: 1px solid #e9ecef;
+        }
+        
+        .result-item:last-child {
+            border-bottom: none;
+        }
+        
+        .result-label {
+            color: #6c757d;
+        }
+        
+        .result-value {
+            font-weight: bold;
+            color: #2c3e50;
+        }
+        
+        .positive {
+            color: #28a745;
+        }
+        
+        .negative {
+            color: #dc3545;
+        }
+        
+        .chart-container {
+            margin-top: 30px;
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+        }
+        
+        .chart-title {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #2c3e50;
+            font-size: 1.3em;
+        }
+        
+        .sensitivity-section {
+            background: #fff3cd;
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+            border-left: 5px solid #ffc107;
+        }
+        
+        .sensitivity-title {
+            color: #856404;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        .sensitivity-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+        
+        .assumptions {
+            background: #e7f3ff;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #007bff;
+            margin-top: 20px;
+        }
+        
+        .assumptions h3 {
+            color: #004085;
+            margin-bottom: 15px;
+        }
+        
+        .assumptions ul {
+            list-style-type: disc;
+            margin-left: 20px;
+        }
+        
+        .assumptions li {
+            margin-bottom: 8px;
+            color: #495057;
+        }
+        
+        .highlight-box {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a52 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: center;
+        }
+        
+        .highlight-box h3 {
+            margin-bottom: 10px;
+            font-size: 1.4em;
+        }
+        
+        .break-even {
+            background: linear-gradient(135deg, #ffa500 0%, #ff8c00 100%);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .checkbox-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: #e9f7ef;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+        
+        .checkbox-container input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+        }
+        
+        .checkbox-container label {
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .smart-tracking-section {
+            padding: 15px;
+            background: #e8f4fd;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+            
+            .roi-metrics {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 class="text-3xl font-bold mb-2">VIVI CAP ROI Calculator</h1>
+            <p class="text-lg">Comprehensive Payor Cost-Benefit Analysis for Temperature-Protected Medication Coverage</p>
+        </div>
+        
+        <div class="dashboard">
+            <div class="controls">
+                <h2 class="text-xl font-bold mb-5 text-gray-800">Analysis Parameters</h2>
+                
+                <div class="control-group">
+                    <label for="condition">Chronic Condition:</label>
+                    <select id="condition" onchange="updateCalculations()">
+                        <option value="diabetes">Diabetes (Insulin)</option>
+                        <option value="obesity">Obesity (GLP-1 Agonists)</option>
+                        <option value="anaphylaxis">Anaphylaxis (EpiPen)</option>
+                        <option value="autoimmune">Autoimmune (Biologics)</option>
+                    </select>
+                </div>
+                
+                <div class="control-group">
+                    <label for="patients">Number of Covered Patients:</label>
+                    <div class="range-container">
+                        <input type="range" id="patients" min="100" max="50000" value="1000" step="100" oninput="updatePatientValue()">
+                        <span class="range-value" id="patientsValue">1,000</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="coveragePrice">Payor Coverage Price ($):</label>
+                    <div class="range-container">
+                        <input type="range" id="coveragePrice" min="55" max="169" value="100" step="5" oninput="updateCoveragePriceValue()">
+                        <span class="range-value" id="coveragePriceValue">$100</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="copay">Patient Co-pay ($):</label>
+                    <div class="range-container">
+                        <input type="range" id="copay" min="0" max="50" value="20" step="5" oninput="updateCopayValue()">
+                        <span class="range-value" id="copayValue">$20</span>
+                    </div>
+                </div>
+                
+                <div class="control-group">
+                    <label for="timeframe">Analysis Timeframe:</label>
+                    <select id="timeframe" onchange="updateCalculations()">
+                        <option value="1">1 Year ROI</option>
+                        <option value="2" selected>2 Year ROI (Warranty Period)</option>
+                        <option value="5">5 Year ROI (Device Lifetime)</option>
+                    </select>
+                </div>
+                
+                <div class="checkbox-container">
+                    <input type="checkbox" id="smartTracking" onchange="toggleSmartTracking()">
+                    <label for="smartTracking">device includes smart tracking</label>
+                </div>
+                
+                <div id="smartTrackingSection" class="smart-tracking-section">
+                    <div class="control-group">
+                        <label for="trackingCost">Smart Tracking Payor Cost ($):</label>
+                        <div class="range-container">
+                            <input type="range" id="trackingCost" min="40" max="70" value="60" step="5" oninput="updateTrackingCostValue()">
+                            <span class="range-value" id="trackingCostValue">$60</span>
+                        </div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <label for="trackingCopay">Smart Tracking Co-pay ($):</label>
+                        <div class="range-container">
+                            <input type="range" id="trackingCopay" min="20" max="40" value="30" step="5" oninput="updateTrackingCopayValue()">
+                            <span class="range-value" id="trackingCopayValue">$30</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="sensitivity-section">
+                    <h3 class="sensitivity-title">Sensitivity Analysis</h3>
+                    <div class="sensitivity-controls">
+                        <div class="control-group">
+                            <label for="degradationRate">Medication Degradation Rate (%):</label>
+                            <div class="range-container">
+                                <input type="range" id="degradationRate" min="0.5" max="10" value="1.5" step="0.1" oninput="updateDegradationRateValue()">
+                                <span class="range-value" id="degradationRateValue">1.5%</span>
+                            </div>
+                        </div>
+                        
+                        <div id="hba1cGroup" class="control-group">
+                            <label for="hba1cImprovement">HbA1c Improvement (%):</label>
+                            <div class="range-container">
+                                <input type="range" id="hba1cImprovement" min="0.05" max="0.7" value="0.14" step="0.01" oninput="updateHba1cValue()">
+                                <span class="range-value" id="hba1cImprovementValue">0.14%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="control-group">
+                            <label for="eventReduction">Event Reduction (%):</label>
+                            <div class="range-container">
+                                <input type="range" id="eventReduction" min="1" max="15" value="3" step="0.5" oninput="updateEventReductionValue()">
+                                <span class="range-value" id="eventReductionValue">3.0%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="control-group">
+                            <label for="anxietyReduction">Anxiety-Related Visit Reduction (%):</label>
+                            <div class="range-container">
+                                <input type="range" id="anxietyReduction" min="1" max="25" value="4" step="1" oninput="updateAnxietyReductionValue()">
+                                <span class="range-value" id="anxietyReductionValue">4%</span>
+                            </div>
+                        </div>
+                        
+                        <div id="insulinCostGroup" class="control-group">
+                            <label for="insulinCost">Cost Per Unit of Insulin ($):</label>
+                            <div class="range-container">
+                                <input type="range" id="insulinCost" min="0.04" max="0.3" value="0.12" step="0.01" oninput="updateInsulinCostValue()">
+                                <span class="range-value" id="insulinCostValue">$0.12</span>
+                            </div>
+                        </div>
+                        
+                        <div id="medicationCostGroup" class="control-group" style="display: none;">
+                            <label id="medicationCostLabel">Cost per 1 mg of Medication ($):</label>
+                            <div class="range-container">
+                                <input type="range" id="medicationCost" min="50" max="500" value="250" step="10" oninput="updateMedicationCostValue()">
+                                <span class="range-value" id="medicationCostValue">$250</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="results">
+                <div class="roi-summary">
+                    <div class="roi-title">ROI Summary</div>
+                    <div class="roi-metrics">
+                        <div class="metric">
+                            <div class="metric-value" id="totalROI">$0</div>
+                            <div class="metric-label">Per Patient Savings</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" id="populationSavings">$0</div>
+                            <div class="metric-label">Total Population Savings</div>
+                        </div>
+                        <div class="metric">
+                            <div class="metric-value" id="roiMultiple">0x</div>
+                            <div class="metric-label">ROI Multiple</div>
+                        </div>
+                    </div>
+                    <div class="break-even" id="breakEven">Break-even achieved in 0 months</div>
+                </div>
+                
+                <div class="detailed-results">
+                    <div class="result-grid">
+                        <div class="result-card">
+                            <h3>Direct Cost Savings</h3>
+                            <div class="result-item">
+                                <span class="result-label">Medication Waste Reduction:</span>
+                                <span class="result-value positive" id="medicationSavings">$0</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Severe Event Reduction:</span>
+                                <span class="result-value positive" id="eventSavings">$0</span>
+                            </div>
+                            <div class="result-item" id="hba1cRow">
+                                <span class="result-label">HbA1c Improvement:</span>
+                                <span class="result-value positive" id="hba1cSavings">$0</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Anxiety Reduction:</span>
+                                <span class="result-value positive" id="anxietySavings">$0</span>
+                            </div>
+                            <div class="result-item" id="adherenceRow" style="display: none;">
+                                <span class="result-label">Adherence Improvement:</span>
+                                <span class="result-value positive" id="adherenceSavings">$0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <h3>Healthcare Utilization</h3>
+                            <div class="result-item">
+                                <span class="result-label">ER Visits Avoided:</span>
+                                <span class="result-value positive" id="erReduction">0 per year</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Doctor Visits Reduced:</span>
+                                <span class="result-value positive" id="visitReduction">0 per year</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Hospital Days Saved:</span>
+                                <span class="result-value positive" id="hospitalDays">0 per year</span>
+                            </div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <h3>Cost Structure</h3>
+                            <div class="result-item">
+                                <span class="result-label">Device Coverage Cost:</span>
+                                <span class="result-value negative" id="deviceCost">$0</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Patient Pays (Co-pay):</span>
+                                <span class="result-value" id="patientPays">$0</span>
+                            </div>
+                            <div class="result-item" id="smartTrackingCostRow" style="display: none;">
+                                <span class="result-label">Smart Tracking Cost:</span>
+                                <span class="result-value negative" id="smartTrackingCost">$0</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Net Payor Cost:</span>
+                                <span class="result-value" id="netCost">$0</span>
+                            </div>
+                        </div>
+                        
+                        <div class="result-card">
+                            <h3>Quality Metrics</h3>
+                            <div class="result-item">
+                                <span class="result-label">Medication Adherence:</span>
+                                <span class="result-value positive" id="adherence">+0%</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Patient Satisfaction:</span>
+                                <span class="result-value positive" id="satisfaction">+0%</span>
+                            </div>
+                            <div class="result-item">
+                                <span class="result-label">Clinical Outcomes:</span>
+                                <span class="result-value positive" id="outcomes">+0%</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="highlight-box">
+                        <h3>Key Value Proposition</h3>
+                        <p id="valueProposition">Every $1 invested in VIVI CAP coverage generates $0 in healthcare savings</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h3 class="chart-title">ROI Analysis Over Time</h3>
+            <div style="height: 400px;">
+                <canvas id="roiChart"></canvas>
+            </div>
+        </div>
+        
+        <div class="assumptions">
+            <h3>Model Assumptions & Data Sources</h3>
+            <ul id="assumptionsList">
+                <li>Severe hypoglycemia cost: $1,700/event (1.5% annual rate)</li>
+                <li>Severe hyperglycemia (DKA) cost: $29,981/event (0.5% annual rate)</li>
+                <li>Doctor visit cost: $150-200/visit</li>
+                <li>HbA1c reduction savings: $1,100 per 1% improvement</li>
+                <li>Anxiety increases healthcare costs by $1,684 annually</li>
+                <li>Device warranty: 2 years, functional life: 5+ years</li>
+                <li>Medication degradation: 2-4% baseline without temperature protection</li>
+                <li>Improved medication adherence: 15-30% with smart tracking capability</li>
+                <li>Non-adherence cost: $4,413 per patient annually for diabetes</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let roiChart;
+        
+        // Cost data by condition
+        const conditionData = {
+            diabetes: {
+                severeEventCost: 1700,
+                severeEventRate: 0.015,
+                hyperEventCost: 29981,
+                hyperEventRate: 0.005,
+                medicationCostPerUnit: 0.12, // Default, will be overridden by slider
+                dailyDose: 28,
+                hba1cSavingsPerPercent: 1100,
+                anxietyMultiplier: 1.27,
+                baselineAnxietyCost: 1684,
+                adherenceImprovement: 0.20, // 20% improvement with smart tracking
+                adherenceSavings: 4413, // Annual savings per adherent patient
+                erVisitMultiplier: 4.5  // Higher ER visit correlation with degradation
+            },
+            obesity: {
+                severeEventCost: 2500,
+                severeEventRate: 0.008,
+                hyperEventCost: 15000,
+                hyperEventRate: 0.003,
+                medicationCostPerUnit: 250, // Cost per 1mg
+                dailyDose: 0.1,
+                hba1cSavingsPerPercent: 0,
+                anxietyMultiplier: 1.15,
+                baselineAnxietyCost: 1200,
+                adherenceImprovement: 0.25, // 25% improvement with smart tracking
+                adherenceSavings: 3200, // Annual savings per adherent patient
+                erVisitMultiplier: 2.0  // Moderate ER visit correlation
+            },
+            anaphylaxis: {
+                severeEventCost: 5000,
+                severeEventRate: 0.02,
+                hyperEventCost: 25000,
+                hyperEventRate: 0.001,
+                medicationCostPerUnit: 2000, // Cost per 1mg
+                dailyDose: 0.00082, // EpiPen usage
+                hba1cSavingsPerPercent: 0,
+                anxietyMultiplier: 1.45,
+                baselineAnxietyCost: 2100,
+                adherenceImprovement: 0.30, // 30% improvement with smart tracking
+                adherenceSavings: 2800, // Annual savings per adherent patient
+                erVisitMultiplier: 10.0  // Highest ER visit correlation (life-threatening)
+            },
+            autoimmune: {
+                severeEventCost: 3500,
+                severeEventRate: 0.012,
+                hyperEventCost: 18000,
+                hyperEventRate: 0.004,
+                medicationCostPerUnit: 700, // Cost per 1mg
+                dailyDose: 0.014, // Biologics usage
+                hba1cSavingsPerPercent: 0,
+                anxietyMultiplier: 1.25,
+                baselineAnxietyCost: 1500,
+                adherenceImprovement: 0.22, // 22% improvement with smart tracking
+                adherenceSavings: 3600, // Annual savings per adherent patient
+                erVisitMultiplier: 3.0  // Moderate ER visit correlation
+            }
+        };
+        
+        // Helper functions for slider value updates
+        function updatePatientValue() {
+            const value = document.getElementById('patients').value;
+            document.getElementById('patientsValue').textContent = parseInt(value).toLocaleString();
+            updateCalculations();
+        }
+        
+        function updateCoveragePriceValue() {
+            const value = document.getElementById('coveragePrice').value;
+            document.getElementById('coveragePriceValue').textContent = '$' + value;
+            updateCalculations();
+        }
+        
+        function updateCopayValue() {
+            const value = document.getElementById('copay').value;
+            document.getElementById('copayValue').textContent = '$' + value;
+            updateCalculations();
+        }
+        
+        function updateDegradationRateValue() {
+            const value = document.getElementById('degradationRate').value;
+            document.getElementById('degradationRateValue').textContent = parseFloat(value).toFixed(1) + '%';
+            updateCalculations();
+        }
+        
+        function updateHba1cValue() {
+            const value = document.getElementById('hba1cImprovement').value;
+            document.getElementById('hba1cImprovementValue').textContent = parseFloat(value).toFixed(2) + '%';
+            updateCalculations();
+        }
+        
+        function updateEventReductionValue() {
+            const value = document.getElementById('eventReduction').value;
+            document.getElementById('eventReductionValue').textContent = parseFloat(value).toFixed(1) + '%';
+            updateCalculations();
+        }
+        
+        function updateAnxietyReductionValue() {
+            const value = document.getElementById('anxietyReduction').value;
+            document.getElementById('anxietyReductionValue').textContent = value + '%';
+            updateCalculations();
+        }
+        
+        function updateInsulinCostValue() {
+            const value = document.getElementById('insulinCost').value;
+            document.getElementById('insulinCostValue').textContent = '$' + parseFloat(value).toFixed(2);
+            updateCalculations();
+        }
+        
+        function updateMedicationCostValue() {
+            const value = document.getElementById('medicationCost').value;
+            document.getElementById('medicationCostValue').textContent = '$' + value;
+            updateCalculations();
+        }
+        
+        function updateTrackingCostValue() {
+            const value = document.getElementById('trackingCost').value;
+            document.getElementById('trackingCostValue').textContent = '$' + value;
+            updateCalculations();
+        }
+        
+        function updateTrackingCopayValue() {
+            const value = document.getElementById('trackingCopay').value;
+            document.getElementById('trackingCopayValue').textContent = '$' + value;
+            updateCalculations();
+        }
+        
+        // Toggle Smart Tracking visibility and calculations
+        function toggleSmartTracking() {
+            const smartTrackingEnabled = document.getElementById('smartTracking').checked;
+            const smartTrackingSection = document.getElementById('smartTrackingSection');
+            const adherenceRow = document.getElementById('adherenceRow');
+            const smartTrackingCostRow = document.getElementById('smartTrackingCostRow');
+            
+            if (smartTrackingEnabled) {
+                smartTrackingSection.style.display = 'block';
+                adherenceRow.style.display = 'flex';
+                smartTrackingCostRow.style.display = 'flex';
+            } else {
+                smartTrackingSection.style.display = 'none';
+                adherenceRow.style.display = 'none';
+                smartTrackingCostRow.style.display = 'none';
+            }
+            
+            updateCalculations();
+        }
+        
+        // Main calculation function
+        function updateCalculations() {
+            // Get input values
+            const condition = document.getElementById('condition').value;
+            const patients = parseInt(document.getElementById('patients').value);
+            const coveragePrice = parseInt(document.getElementById('coveragePrice').value);
+            const copay = parseInt(document.getElementById('copay').value);
+            const timeframe = parseInt(document.getElementById('timeframe').value);
+            const degradationRate = parseFloat(document.getElementById('degradationRate').value) / 100;
+            const eventReduction = parseFloat(document.getElementById('eventReduction').value) / 100;
+            const anxietyReduction = parseFloat(document.getElementById('anxietyReduction').value) / 100;
+            const smartTrackingEnabled = document.getElementById('smartTracking').checked;
+            
+            // Smart tracking costs
+            let trackingCost = 0;
+            let trackingCopay = 0;
+            if (smartTrackingEnabled) {
+                trackingCost = parseInt(document.getElementById('trackingCost').value);
+                trackingCopay = parseInt(document.getElementById('trackingCopay').value);
+            }
+            
+            // Get condition data
+            const data = conditionData[condition];
+            
+            // Update UI based on condition
+            if (condition === 'diabetes') {
+                document.getElementById('hba1cGroup').style.display = 'block';
+                document.getElementById('hba1cRow').style.display = 'flex';
+                document.getElementById('insulinCostGroup').style.display = 'block';
+                document.getElementById('medicationCostGroup').style.display = 'none';
+                
+                // Update diabetes medication cost from slider
+                data.medicationCostPerUnit = parseFloat(document.getElementById('insulinCost').value);
+            } else {
+                document.getElementById('hba1cGroup').style.display = 'none';
+                document.getElementById('hba1cRow').style.display = 'none';
+                document.getElementById('insulinCostGroup').style.display = 'none';
+                document.getElementById('medicationCostGroup').style.display = 'block';
+                
+                // Set condition-specific medication cost ranges
+                let costRange = [50, 500]; // Default (GLP-1)
+                let costLabel = "Cost per 1 mg of Medication ($):";
+                
+                if (condition === 'anaphylaxis') {
+                    costRange = [600, 4000];
+                    costLabel = "Cost per 1 mg of Epinephrine ($):";
+                } else if (condition === 'autoimmune') {
+                    costRange = [150, 2000];
+                    costLabel = "Cost per 1 mg of Biologics ($):";
+                }
+                
+                // Update medication cost slider
+                const medicationCostSlider = document.getElementById('medicationCost');
+                medicationCostSlider.min = costRange[0];
+                medicationCostSlider.max = costRange[1];
+                medicationCostSlider.value = (parseInt(costRange[0]) + parseInt(costRange[1])) / 2;
+                document.getElementById('medicationCostLabel').textContent = costLabel;
+                document.getElementById('medicationCostValue').textContent = '$' + medicationCostSlider.value;
+                
+                // Update condition data with medication cost
+                data.medicationCostPerUnit = parseFloat(medicationCostSlider.value);
+            }
+            
+            // Calculate per-patient savings
+            let medicationSavings = data.medicationCostPerUnit * data.dailyDose * 365 * degradationRate * timeframe;
+            let eventSavings = (data.severeEventCost * data.severeEventRate * eventReduction + 
+                            data.hyperEventCost * data.hyperEventRate * eventReduction) * timeframe;
+            
+            // HbA1c savings (diabetes only)
+            let hba1cSavings = 0;
+            if (condition === 'diabetes') {
+                const hba1cImprovement = parseFloat(document.getElementById('hba1cImprovement').value);
+                hba1cSavings = data.hba1cSavingsPerPercent * hba1cImprovement * timeframe;
+            }
+            
+            // Anxiety reduction savings
+            const anxietySavings = data.baselineAnxietyCost * anxietyReduction * timeframe;
+            const doctorVisitSavings = 175 * 2.5 * anxietyReduction * timeframe; // Average doctor visit cost and frequency
+            
+            // Smart tracking adherence savings
+            let adherenceSavings = 0;
+            if (smartTrackingEnabled) {
+                adherenceSavings = data.adherenceSavings * data.adherenceImprovement * timeframe;
+            }
+            
+            // Calculate total savings and costs
+            const totalSavingsPerPatient = medicationSavings + eventSavings + hba1cSavings + anxietySavings + doctorVisitSavings + adherenceSavings;
+            const deviceCostPerPatient = coveragePrice;
+            const smartTrackingCostPerPatient = smartTrackingEnabled ? trackingCost * timeframe : 0;
+            const totalCostPerPatient = deviceCostPerPatient + smartTrackingCostPerPatient;
+            const netCostPerPatient = totalCostPerPatient - copay - (smartTrackingEnabled ? trackingCopay * timeframe : 0);
+            const netSavingsPerPatient = totalSavingsPerPatient - netCostPerPatient;
+            
+            // Calculate population metrics
+            const totalPopulationSavings = netSavingsPerPatient * patients;
+            const roiMultiple = totalSavingsPerPatient / netCostPerPatient;
+            
+            // Calculate break-even point in months
+            const monthlySavings = totalSavingsPerPatient / (timeframe * 12);
+            const breakEvenMonths = netCostPerPatient / monthlySavings;
+            
+            // Update display
+            document.getElementById('totalROI').textContent = '$' + Math.round(netSavingsPerPatient).toLocaleString();
+            document.getElementById('populationSavings').textContent = '$' + (totalPopulationSavings / 1000000).toFixed(2) + 'M';
+            document.getElementById('roiMultiple').textContent = roiMultiple.toFixed(2) + 'x';
+            document.getElementById('breakEven').textContent = `Break-even achieved in ${breakEvenMonths.toFixed(1)} months`;
+            
+            // Update detailed results
+            document.getElementById('medicationSavings').textContent = '$' + Math.round(medicationSavings);
+            document.getElementById('eventSavings').textContent = '$' + Math.round(eventSavings);
+            if (condition === 'diabetes') {
+                document.getElementById('hba1cSavings').textContent = '$' + Math.round(hba1cSavings);
+            }
+            document.getElementById('anxietySavings').textContent = '$' + Math.round(anxietySavings + doctorVisitSavings);
+            
+            if (smartTrackingEnabled) {
+                document.getElementById('adherenceSavings').textContent = '$' + Math.round(adherenceSavings);
+                document.getElementById('smartTrackingCost').textContent = '-$' + (trackingCost * timeframe);
+            }
+            
+            // Calculate ER visits based on condition-specific multipliers
+            const erVisitReduction = (data.severeEventRate * eventReduction * 12 * data.erVisitMultiplier * degradationRate * 10).toFixed(1);
+            document.getElementById('erReduction').textContent = erVisitReduction + ' per year';
+            document.getElementById('visitReduction').textContent = (2.5 * anxietyReduction).toFixed(1) + ' per year';
+            document.getElementById('hospitalDays').textContent = (0.8 * eventReduction).toFixed(1) + ' per year';
+            
+            document.getElementById('deviceCost').textContent = '-$' + coveragePrice;
+            document.getElementById('patientPays').textContent = '$' + copay;
+            document.getElementById('netCost').textContent = '$' + netCostPerPatient.toFixed(0);
+            
+            document.getElementById('adherence').textContent = '+' + Math.round((smartTrackingEnabled ? data.adherenceImprovement * 100 : degradationRate * 500)) + '%';
+            document.getElementById('satisfaction').textContent = '+' + Math.round(anxietyReduction * 88) + '%';
+            document.getElementById('outcomes').textContent = '+' + Math.round((condition === 'diabetes' ? parseFloat(document.getElementById('hba1cImprovement').value) * 70 : eventReduction * 60)) + '%';
+            
+            document.getElementById('valueProposition').textContent = 
+                `Every $1 invested in VIVI CAP coverage generates $${(totalSavingsPerPatient / netCostPerPatient).toFixed(2)} in healthcare savings`;
+            
+            // Update chart
+            updateChart(timeframe, netSavingsPerPatient, netCostPerPatient);
+        }
+        
+        function updateChart(timeframe, totalSavings, deviceCost) {
+            const ctx = document.getElementById('roiChart').getContext('2d');
+            
+            if (roiChart) {
+                roiChart.destroy();
+            }
+            
+            // Create monthly data points
+            const totalMonths = timeframe * 12;
+            const labels = Array.from({length: totalMonths + 1}, (_, i) => i);
+            const monthlySavings = totalSavings / totalMonths;
+            
+            // Calculate cumulative savings and net ROI
+            const cumulativeSavings = [];
+            const deviceCostLine = [];
+            const netROI = [];
+            
+            for (let i = 0; i <= totalMonths; i++) {
+                deviceCostLine.push(deviceCost);
+                cumulativeSavings.push(monthlySavings * i);
+                netROI.push((monthlySavings * i) - deviceCost);
+            }
+            
+            roiChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'Device Cost',
+                            data: deviceCostLine,
+                            borderColor: '#dc3545',
+                            backgroundColor: 'rgba(220, 53, 69, 0.1)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0
+                        },
+                        {
+                            label: 'Cumulative Savings',
+                            data: cumulativeSavings,
+                            borderColor: '#28a745',
+                            backgroundColor: 'rgba(40, 167, 69, 0.1)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Net ROI',
+                            data: netROI,
+                            borderColor: '#007bff',
+                            backgroundColor: 'rgba(0, 123, 255, 0.1)',
+                            borderWidth: 2,
+                            pointRadius: 0,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            title: {
+                                display: true,
+                                text: 'Months'
+                            }
+                        },
+                        y: {
+                            min: -200,
+                            max: 500,
+                            title: {
+                                display: true,
+                                text: 'Amount ($)'
+                            },
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value;
+                                }
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top'
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function(context) {
+                                    return context.dataset.label + ': $' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Initialize calculations on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Set initial values for all range sliders
+            updatePatientValue();
+            updateCoveragePriceValue();
+            updateCopayValue();
+            updateDegradationRateValue();
+            updateHba1cValue();
+            updateEventReductionValue();
+            updateAnxietyReductionValue();
+            updateInsulinCostValue();
+            updateTrackingCostValue();
+            updateTrackingCopayValue();
+            
+            // Set up condition-specific UI
+            const condition = document.getElementById('condition').value;
+            if (condition !== 'diabetes') {
+                document.getElementById('hba1cGroup').style.display = 'none';
+                document.getElementById('hba1cRow').style.display = 'none';
+                document.getElementById('insulinCostGroup').style.display = 'none';
+                document.getElementById('medicationCostGroup').style.display = 'block';
+            }
+            
+            // Do initial calculations
+            updateCalculations();
+        });
+    </script>
+</body>
+</html>
